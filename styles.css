@@ -790,6 +790,44 @@ a {
   max-width: 880px;
 }
 
+.modal-sm {
+  max-width: 500px;
+}
+
+.login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.checkbox-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+  cursor: pointer;
+}
+
+.checkbox-row input[type="checkbox"] {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.login-error {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--danger-soft);
+  border: 1.5px solid var(--danger);
+  color: #991B1B;
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
 .modal-header {
   display: flex;
   align-items: flex-start;

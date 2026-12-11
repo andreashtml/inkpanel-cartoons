@@ -384,7 +384,27 @@
     return out;
   }
 
+  async function verifyRepoPushAccess({ owner, repo, token }) {
+    if (!owner || !repo || !token) {
+      throw new Error('Please enter your GitHub Personal Access Token.');
+    }
+    const data = await ghFetch(
+      `${GH_API}/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`,
+      token
+    );
+    if (!data.permissions || data.permissions.push !== true) {
+      throw new Error(
+        `This token does not have write (Contents: Read & Write) permission on ${owner}/${repo}.`
+      );
+    }
+    return {
+      fullName: data.full_name,
+      defaultBranch: data.default_branch || 'main'
+    };
+  }
+
   global.GitHubPublisher = {
+    verifyRepoPushAccess,
     publishDraftsToGitHub,
     buildExportableCatalog
   };

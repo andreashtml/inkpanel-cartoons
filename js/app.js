@@ -10,6 +10,13 @@
   const GH_CONFIG_KEY = 'inkpanel_gh_config_v1';
 
   const state = {
+    isAdmin: false,
+    adminConfig: {
+      owner: 'andreashtml',
+      repo: 'inkpanel-cartoons',
+      branch: 'main',
+      token: ''
+    },
     publishedCatalog: null,
     localCartoons: [],
     localChapters: [],
@@ -50,9 +57,24 @@
     filterBar: $('filterBar'),
     libraryStats: $('libraryStats'),
     emptyState: $('emptyState'),
+    emptyStateText: $('emptyStateText'),
+    emptyClearBtn: $('emptyClearBtn'),
+    emptyUploadBtn: $('emptyUploadBtn'),
     searchInput: $('searchInput'),
+    adminHeaderActions: $('adminHeaderActions'),
+    adminFooterLinks: $('adminFooterLinks'),
     draftCountBadge: $('draftCountBadge'),
     publishTabCount: $('publishTabCount'),
+
+    adminLoginModal: $('adminLoginModal'),
+    adminLoginForm: $('adminLoginForm'),
+    loginGhOwner: $('loginGhOwner'),
+    loginGhRepo: $('loginGhRepo'),
+    loginGhBranch: $('loginGhBranch'),
+    loginGhToken: $('loginGhToken'),
+    loginRememberToken: $('loginRememberToken'),
+    adminLoginError: $('adminLoginError'),
+    adminLoginSubmitBtn: $('adminLoginSubmitBtn'),
 
     seriesModal: $('seriesModal'),
     seriesModalContent: $('seriesModalContent'),
@@ -94,10 +116,7 @@
 
     draftsSummaryText: $('draftsSummaryText'),
     draftsList: $('draftsList'),
-    ghOwner: $('ghOwner'),
-    ghRepo: $('ghRepo'),
-    ghBranch: $('ghBranch'),
-    ghToken: $('ghToken'),
+    publishTargetSummary: $('publishTargetSummary'),
     publishProgressWrap: $('publishProgressWrap'),
     publishProgressFill: $('publishProgressFill'),
     publishProgressLabel: $('publishProgressLabel'),
@@ -130,6 +149,7 @@
     chapterEndTitle: $('chapterEndTitle'),
     chapterEndSubtitle: $('chapterEndSubtitle'),
     nextChapterBtn: $('nextChapterBtn'),
+    readerBackLibraryBtn: $('readerBackLibraryBtn'),
     readerAddChapterBtn: $('readerAddChapterBtn'),
     readerThumbsStrip: $('readerThumbsStrip'),
     pageCounter: $('pageCounter'),
@@ -185,25 +205,148 @@
     }
   }
 
-  function loadGhConfig() {
+  function loadSavedAdminConfig() {
     try {
-      return JSON.parse(localStorage.getItem(GH_CONFIG_KEY) || '{}');
+      const fromSession = sessionStorage.getItem(GH_CONFIG_KEY);
+      if (fromSession) return JSON.parse(fromSession);
+      const fromLocal = localStorage.getItem(GH_CONFIG_KEY);
+      if (fromLocal) return JSON.parse(fromLocal);
     } catch {
-      return {};
+      // ignore
+    }
+    return null;
+  }
+
+  function persistAdminConfig(cfg, remember) {
+    try {
+      sessionStorage.removeItem(GH_CONFIG_KEY);
+      localStorage.removeItem(GH_CONFIG_KEY);
+      const store = remember ? localStorage : sessionStorage;
+      store.setItem(GH_CONFIG_KEY, JSON.stringify(cfg));
+    } catch {
+      // ignore
     }
   }
 
-  function saveGhConfig() {
-    const cfg = {
-      owner: els.ghOwner.value.trim(),
-      repo: els.ghRepo.value.trim(),
-      branch: els.ghBranch.value.trim() || 'main',
-      token: els.ghToken.value.trim()
-    };
+  function clearSavedAdminConfig() {
     try {
-      localStorage.setItem(GH_CONFIG_KEY, JSON.stringify(cfg));
+      sessionStorage.removeItem(GH_CONFIG_KEY);
+      localStorage.removeItem(GH_CONFIG_KEY);
     } catch {
       // ignore
+    }
+  }
+
+  async function restoreAdminSession() {
+    const saved = loadSavedAdminConfig();
+    if (!saved || !saved.token) {
+      state.isAdmin = false;
+      return;
+    }
+    try {
+      await window.GitHubPublisher.verifyRepoPushAccess({
+        owner: saved.owner || 'andreashtml',
+        repo: saved.repo || 'inkpanel-cartoons',
+        token: saved.token
+      });
+      state.adminConfig = {
+        owner: saved.owner || 'andreashtml',
+        repo: saved.repo || 'inkpanel-cartoons',
+        branch: saved.branch || 'main',
+        token: saved.token
+      };
+      state.isAdmin = true;
+    } catch {
+      clearSavedAdminConfig();
+      state.isAdmin = false;
+    }
+  }
+
+  function openAdminLoginModal() {
+    els.adminLoginError.classList.add('hidden');
+    els.adminLoginError.textContent = '';
+    els.loginGhOwner.value = state.adminConfig.owner || 'andreashtml';
+    els.loginGhRepo.value = state.adminConfig.repo || 'inkpanel-cartoons';
+    els.loginGhBranch.value = state.adminConfig.branch || 'main';
+    els.loginGhToken.value = '';
+    openModal('adminLoginModal');
+    setTimeout(() => els.loginGhToken.focus(), 50);
+  }
+
+  async function handleAdminLoginSubmit(e) {
+    e.preventDefault();
+    const owner = els.loginGhOwner.value.trim();
+    const repo = els.loginGhRepo.value.trim();
+    const branch = els.loginGhBranch.value.trim() || 'main';
+    const token = els.loginGhToken.value.trim();
+    const remember = els.loginRememberToken.checked;
+
+    els.adminLoginError.classList.add('hidden');
+    els.adminLoginSubmitBtn.disabled = true;
+    els.adminLoginSubmitBtn.textContent = 'Verifying with GitHub...';
+
+    try {
+      await window.GitHubPublisher.verifyRepoPushAccess({ owner, repo, token });
+      state.adminConfig = { owner, repo, branch, token };
+      state.isAdmin = true;
+      persistAdminConfig(state.adminConfig, remember);
+
+      await loadLocalDraftsIfAdmin();
+      mergeCatalogs();
+      renderAll();
+
+      closeModal('adminLoginModal');
+      showToast(`Creator Mode unlocked for ${owner}/${repo}`, 'success');
+      openStudioTab('new-cartoon');
+    } catch (err) {
+      els.adminLoginError.textContent =
+        err.message || 'Could not verify token with GitHub.';
+      els.adminLoginError.classList.remove('hidden');
+    } finally {
+      els.adminLoginSubmitBtn.disabled = false;
+      els.adminLoginSubmitBtn.textContent = 'Verify & Unlock Studio';
+    }
+  }
+
+  function handleAdminSignOut() {
+    clearSavedAdminConfig();
+    state.isAdmin = false;
+    state.adminConfig.token = '';
+    state.localCartoons = [];
+    state.localChapters = [];
+    closeModal('studioModal');
+    closeModal('seriesModal');
+    if (window.location.hash === '#admin') {
+      history.replaceState(null, '', window.location.pathname + window.location.search);
+    }
+    mergeCatalogs();
+    renderAll();
+    showToast('Signed out — back to read-only visitor view.', 'info');
+  }
+
+  function handleHashRoute() {
+    if (window.location.hash === '#admin') {
+      if (state.isAdmin) {
+        openStudioTab('new-cartoon');
+      } else {
+        openAdminLoginModal();
+      }
+    }
+  }
+
+  async function loadLocalDraftsIfAdmin() {
+    if (!state.isAdmin) {
+      state.localCartoons = [];
+      state.localChapters = [];
+      return;
+    }
+    try {
+      state.localCartoons = await window.InkDB.getAllCartoons();
+      state.localChapters = await window.InkDB.getAllChapters();
+    } catch (err) {
+      console.error('IndexedDB load failed:', err);
+      state.localCartoons = [];
+      state.localChapters = [];
     }
   }
 
@@ -224,17 +367,11 @@
       state.publishedCatalog = { cartoons: [] };
     }
 
-    try {
-      state.localCartoons = await window.InkDB.getAllCartoons();
-      state.localChapters = await window.InkDB.getAllChapters();
-    } catch (err) {
-      console.error('IndexedDB load failed:', err);
-      state.localCartoons = [];
-      state.localChapters = [];
-    }
-
+    await restoreAdminSession();
+    await loadLocalDraftsIfAdmin();
     mergeCatalogs();
     renderAll();
+    handleHashRoute();
   }
 
   function mergeCatalogs() {
@@ -304,12 +441,22 @@
      Rendering: Hero, Filters, Library Grid, Draft Badges
      ------------------------------------------------------------------------ */
   function renderAll() {
+    renderAdminChrome();
     renderDraftBadges();
     renderHero();
     renderFilters();
     renderLibraryGrid();
     populateChapterTargetSelect();
     renderDraftsList();
+  }
+
+  function renderAdminChrome() {
+    els.adminHeaderActions.classList.toggle('hidden', !state.isAdmin);
+    els.adminFooterLinks.classList.toggle('hidden', !state.isAdmin);
+    els.emptyUploadBtn.classList.toggle('hidden', !state.isAdmin);
+    if (state.isAdmin && els.publishTargetSummary) {
+      els.publishTargetSummary.innerHTML = `Connected to <strong>${escapeHtml(state.adminConfig.owner)}/${escapeHtml(state.adminConfig.repo)}</strong> (<code>${escapeHtml(state.adminConfig.branch)}</code>). Pages are automatically optimized into crisp web JPEGs and committed in one atomic push.`;
+    }
   }
 
   function renderDraftBadges() {
@@ -387,9 +534,7 @@
           <button type="button" class="btn btn-secondary" data-open-series="${escapeHtml(featured.id)}">
             Chapters (${featured.chapters.length})
           </button>
-          <button type="button" class="btn btn-secondary" data-add-chapter-for="${escapeHtml(featured.id)}">
-            + Add Chapter
-          </button>
+          ${state.isAdmin ? `<button type="button" class="btn btn-secondary" data-add-chapter-for="${escapeHtml(featured.id)}">+ Add Chapter</button>` : ''}
         </div>
       </div>
     `;
@@ -511,9 +656,7 @@
                 <button type="button" class="btn btn-secondary btn-sm" data-open-series="${escapeHtml(c.id)}">
                   Chapters
                 </button>
-                <button type="button" class="btn btn-secondary btn-sm" data-add-chapter-for="${escapeHtml(c.id)}" title="Add a new chapter PDF">
-                  + Ch.
-                </button>
+                ${state.isAdmin ? `<button type="button" class="btn btn-secondary btn-sm" data-add-chapter-for="${escapeHtml(c.id)}" title="Add a new chapter PDF">+ Ch.</button>` : ''}
               </div>
             </div>
           </article>
@@ -521,7 +664,8 @@
       })
       .join('');
 
-    const uploadCardHtml = `
+    const uploadCardHtml = state.isAdmin
+      ? `
       <button type="button" class="upload-cta-card" id="gridUploadCard">
         <span class="upload-cta-icon" aria-hidden="true">
           <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
@@ -531,7 +675,8 @@
         <h3>Upload a New Cartoon</h3>
         <p>Drop a PDF or image folder to start a new cartoon series in seconds.</p>
       </button>
-    `;
+    `
+      : '';
 
     els.cartoonGrid.innerHTML = cardsHtml + uploadCardHtml;
   }
@@ -559,7 +704,7 @@
               ? `<a class="btn btn-secondary btn-sm" href="${escapeHtml(ch.pdfUrl)}" download>PDF</a>`
               : '';
 
-            const deleteBtn = ch.isLocal
+            const deleteBtn = state.isAdmin && ch.isLocal
               ? `<button type="button" class="btn btn-danger btn-sm" data-delete-chapter="${escapeHtml(cartoon.id)}::${escapeHtml(ch.id)}">Delete</button>`
               : '';
 
@@ -588,9 +733,9 @@
             `;
           })
           .join('')
-      : '<p class="field-hint">No chapters yet. Click "+ Upload New Chapter" to add Chapter 1.</p>';
+      : '<p class="field-hint">No chapters available yet.</p>';
 
-    const deleteSeriesBtn = cartoon.isLocal
+    const deleteSeriesBtn = state.isAdmin && cartoon.isLocal
       ? `<button type="button" class="btn btn-danger btn-sm" data-delete-cartoon="${escapeHtml(cartoon.id)}">Delete Local Series</button>`
       : '';
 
@@ -618,9 +763,7 @@
 
       <div class="chapters-header">
         <h3>Chapters (${cartoon.chapters.length})</h3>
-        <button type="button" class="btn btn-primary btn-sm" data-add-chapter-for="${escapeHtml(cartoon.id)}">
-          + Upload New Chapter (PDF)
-        </button>
+        ${state.isAdmin ? `<button type="button" class="btn btn-primary btn-sm" data-add-chapter-for="${escapeHtml(cartoon.id)}">+ Upload New Chapter (PDF)</button>` : ''}
       </div>
 
       <div class="chapter-list">
@@ -644,6 +787,7 @@
     if (
       els.seriesModal.classList.contains('hidden') &&
       els.studioModal.classList.contains('hidden') &&
+      els.adminLoginModal.classList.contains('hidden') &&
       !state.reader.isOpen
     ) {
       document.body.style.overflow = '';
@@ -651,6 +795,10 @@
   }
 
   function openStudioTab(tabName, preselectCartoonId = null) {
+    if (!state.isAdmin) {
+      openAdminLoginModal();
+      return;
+    }
     closeModal('seriesModal');
     document.querySelectorAll('.studio-tab').forEach((btn) => {
       const active = btn.dataset.studioTab === tabName;
@@ -1012,16 +1160,11 @@
   }
 
   async function handlePublishToGithub() {
-    saveGhConfig();
-    const owner = els.ghOwner.value.trim();
-    const repo = els.ghRepo.value.trim();
-    const branch = els.ghBranch.value.trim() || 'main';
-    const token = els.ghToken.value.trim();
-
-    if (!owner || !repo || !token) {
-      showToast('Enter GitHub owner, repository name, and Personal Access Token.', 'error');
+    if (!state.isAdmin || !state.adminConfig.token) {
+      openAdminLoginModal();
       return;
     }
+    const { owner, repo, branch, token } = state.adminConfig;
 
     els.publishToGithubBtn.disabled = true;
     els.publishProgressWrap.classList.remove('hidden');
@@ -1102,8 +1245,12 @@
   async function openReader(cartoonId, chapterId = null, startPage = null) {
     const cartoon = state.mergedCartoons.find((c) => c.id === cartoonId);
     if (!cartoon || !cartoon.chapters.length) {
-      showToast('This cartoon has no chapters yet — upload one first!', 'info');
-      openStudioTab('add-chapter', cartoonId);
+      if (state.isAdmin) {
+        showToast('This cartoon has no chapters yet — upload one first!', 'info');
+        openStudioTab('add-chapter', cartoonId);
+      } else {
+        showToast('No chapters are published for this cartoon yet.', 'info');
+      }
       return;
     }
 
@@ -1369,6 +1516,7 @@
         : null;
 
     els.chapterEndBar.classList.remove('hidden');
+    els.readerAddChapterBtn.classList.toggle('hidden', !state.isAdmin);
     if (nextChapter) {
       els.chapterEndTitle.textContent = `Finished Chapter ${state.reader.chapter.number}`;
       els.chapterEndSubtitle.textContent = `Up next: Chapter ${nextChapter.number} — ${nextChapter.title}`;
@@ -1377,8 +1525,9 @@
       els.nextChapterBtn.dataset.targetChapterId = nextChapter.id;
     } else {
       els.chapterEndTitle.textContent = `End of Chapter ${state.reader.chapter.number}`;
-      els.chapterEndSubtitle.textContent =
-        'Want to continue this story? Upload the next chapter PDF anytime.';
+      els.chapterEndSubtitle.textContent = state.isAdmin
+        ? 'Ready to continue this story? Upload the next chapter PDF anytime.'
+        : 'Thanks for reading! Check back soon for the next chapter.';
       els.nextChapterBtn.classList.add('hidden');
     }
   }
@@ -1511,13 +1660,24 @@
   }
 
   function bindEvents() {
-    // Header & footer actions
+    // Header & footer actions (Creator Mode only)
     $('openUploadBtn').addEventListener('click', () => openStudioTab('new-cartoon'));
     $('emptyUploadBtn').addEventListener('click', () => openStudioTab('new-cartoon'));
+    $('emptyClearBtn').addEventListener('click', () => {
+      state.searchQuery = '';
+      state.activeCategory = 'All';
+      els.searchInput.value = '';
+      renderFilters();
+      renderLibraryGrid();
+    });
     $('footerUploadBtn').addEventListener('click', () => openStudioTab('new-cartoon'));
     $('openAddChapterBtn').addEventListener('click', () => openStudioTab('add-chapter'));
     $('openPublishBtn').addEventListener('click', () => openStudioTab('publish'));
     $('footerPublishBtn').addEventListener('click', () => openStudioTab('publish'));
+    $('adminSignOutBtn').addEventListener('click', handleAdminSignOut);
+    $('footerSignOutBtn').addEventListener('click', handleAdminSignOut);
+    els.adminLoginForm.addEventListener('submit', handleAdminLoginSubmit);
+    window.addEventListener('hashchange', handleHashRoute);
 
     // Search
     els.searchInput.addEventListener('input', (e) => {
@@ -1666,15 +1826,6 @@
     els.addChapterForm.addEventListener('submit', handleAddChapterSubmit);
 
     // GitHub publish controls
-    const savedGh = loadGhConfig();
-    if (savedGh.owner) els.ghOwner.value = savedGh.owner;
-    if (savedGh.repo) els.ghRepo.value = savedGh.repo;
-    if (savedGh.branch) els.ghBranch.value = savedGh.branch;
-    if (savedGh.token) els.ghToken.value = savedGh.token;
-
-    [els.ghOwner, els.ghRepo, els.ghBranch, els.ghToken].forEach((input) => {
-      input.addEventListener('change', saveGhConfig);
-    });
     els.publishToGithubBtn.addEventListener('click', handlePublishToGithub);
     els.exportCatalogBtn.addEventListener('click', handleExportCatalog);
 
@@ -1764,6 +1915,8 @@
       if (ch) loadReaderChapter(ch, 1);
     });
 
+    els.readerBackLibraryBtn.addEventListener('click', closeReader);
+
     els.readerAddChapterBtn.addEventListener('click', () => {
       const cid = state.reader.cartoon.id;
       closeReader();
@@ -1829,9 +1982,22 @@
 
     // Keyboard shortcuts
     document.addEventListener('keydown', (e) => {
+      // Secret Creator Mode shortcut: Ctrl + Shift + U
+      if (e.ctrlKey && e.shiftKey && (e.key === 'U' || e.key === 'u')) {
+        e.preventDefault();
+        if (state.isAdmin) {
+          openStudioTab('new-cartoon');
+        } else {
+          openAdminLoginModal();
+        }
+        return;
+      }
+
       if (e.key === 'Escape') {
         if (state.reader.isOpen) {
           closeReader();
+        } else if (!els.adminLoginModal.classList.contains('hidden')) {
+          closeModal('adminLoginModal');
         } else if (!els.studioModal.classList.contains('hidden')) {
           closeModal('studioModal');
         } else if (!els.seriesModal.classList.contains('hidden')) {

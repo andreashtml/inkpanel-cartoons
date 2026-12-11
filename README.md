@@ -4,16 +4,15 @@ A fast, zero-build static web app for reading, uploading, and publishing illustr
 
 ## Features
 
+- **Read-Only Public Gallery**: Visitors only see your published cartoons, chapters, and fullscreen reader — zero upload buttons or clutter.
 - **Pre-loaded Cartoon**: Includes *How an Apprentice Outsmarts Cloud Traps* (Chapter 1 — 6 HD widescreen spreads + downloadable original PDF).
-- **Upload PDF Cartoons & New Chapters**:
+- **Protected Creator Mode (`#admin` or `Ctrl + Shift + U`)**:
+  - Verified directly against GitHub using a Fine-Grained Personal Access Token (`Contents: Read & Write` scoped only to `andreashtml/inkpanel-cartoons`) — no passwords are ever stored in the website code.
   - Drag and drop any `.pdf` (or set of PNG/JPG/WebP pages) to start a **New Cartoon Series** or **Add a Chapter** to any existing series.
-  - Powered by **PDF.js** + **IndexedDB** so large PDFs open smoothly and persist in your browser immediately.
+  - Click **Publish Drafts to GitHub** to automatically optimize PDF pages into crisp web JPEGs and commit them + `data/catalog.json` in one atomic commit — triggering an automatic Netlify redeploy!
 - **Immersive Fullscreen Reader**:
   - **Page Flip (Spread)** and **Vertical Scroll** modes.
   - Zoom (`Fit`, `75%`–`250%`), dark/paper backdrop toggle, visual thumbnail strip, fullscreen mode (`F`), keyboard arrows (`←`/`→`), touch swipe, and automatic reading progress memory.
-- **One-Click Publish to Live Site (GitHub → Netlify)**:
-  - Open **Publish** in the Creator Studio, enter your GitHub repo and a Fine-Grained Personal Access Token (`Contents: Read & Write`), and click **Publish Drafts to GitHub**.
-  - InkPanel automatically optimizes PDF pages into crisp web JPEGs and commits them + `data/catalog.json` in a single atomic commit — triggering an automatic Netlify redeploy!
 
 ## Deploy to Netlify
 
