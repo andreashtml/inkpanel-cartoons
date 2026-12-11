@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>InkPanel — Illustrated Cartoons &amp; Chapters</title>
+  <meta name="description" content="Read, upload, and publish illustrated PDF cartoons and multi-chapter graphic novels." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <!-- PDF.js for client-side PDF cartoon rendering & cover extraction -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+</head>
+<body>
+  <!-- Top Navigation -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="#top" class="brand" id="brandHome">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <rect x="2.5" y="3" width="8" height="8.5" rx="1.5" fill="currentColor"/>
+            <rect x="13" y="3" width="8.5" height="5" rx="1.5" fill="#F59E0B"/>
+            <rect x="13" y="10.5" width="8.5" height="10.5" rx="1.5" fill="#2563EB"/>
+            <rect x="2.5" y="14" width="8" height="7" rx="1.5" fill="currentColor" opacity="0.85"/>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <strong class="brand-name">InkPanel</strong>
+          <span class="brand-sub">Cartoon Studio &amp; Reader</span>
+        </span>
+      </a>
+
+      <div class="header-search">
+        <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <circle cx="11" cy="11" r="7"></circle>
+          <path d="M20 20l-3.5-3.5"></path>
+        </svg>
+        <input type="search" id="searchInput" placeholder="Search cartoons, chapters, tags..." aria-label="Search cartoons" />
+      </div>
+
+      <nav class="header-actions" aria-label="Primary actions">
+        <button class="btn btn-secondary" id="openAddChapterBtn" type="button">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
+            <path d="M12 5v14M5 12h14"/>
+          </svg>
+          <span>Add Chapter</span>
+        </button>
+        <button class="btn btn-primary" id="openUploadBtn" type="button">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="17 8 12 3 7 8"/>
+            <line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+          <span>Upload PDF</span>
+        </button>
+        <button class="btn btn-publish" id="openPublishBtn" type="button" title="Publish local drafts to GitHub & Netlify">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/>
+            <polyline points="16 6 12 2 8 6"/>
+            <line x1="12" y1="2" x2="12" y2="15"/>
+          </svg>
+          <span>Publish</span>
+          <span class="draft-badge hidden" id="draftCountBadge">0</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top" class="main-content">
+    <!-- Featured Spotlight -->
+    <section class="hero-section" id="heroSection" aria-label="Featured cartoon">
+      <div class="container">
+        <div class="hero-card" id="heroCard">
+          <!-- Populated dynamically from catalog -->
+        </div>
+      </div>
+    </section>
+
+    <!-- Library Shelf -->
+    <section class="library-section" aria-label="Cartoon library">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <h2 class="section-title">Cartoon Shelf</h2>
+            <p class="section-subtitle" id="libraryStats">Loading library...</p>
+          </div>
+          <div class="filter-bar" id="filterBar" role="tablist" aria-label="Filter cartoons by category">
+            <!-- Category pills injected here -->
+          </div>
+        </div>
+
+        <div class="cartoon-grid" id="cartoonGrid">
+          <!-- Cartoon cards injected here -->
+        </div>
+
+        <div class="empty-state hidden" id="emptyState">
+          <div class="empty-illustration" aria-hidden="true">
+            <svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+              <rect x="3" y="4" width="18" height="16" rx="2"/>
+              <line x1="3" y1="10" x2="21" y2="10"/>
+              <line x1="12" y1="10" x2="12" y2="20"/>
+            </svg>
+          </div>
+          <h3>No cartoons match your filter</h3>
+          <p>Try clearing your search or upload a new PDF cartoon to start a fresh series.</p>
+          <button class="btn btn-primary" id="emptyUploadBtn" type="button">Upload Your First PDF Cartoon</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p><strong>InkPanel</strong> — Built for illustrated PDF cartoons &amp; multi-chapter stories. Hosted cleanly on Netlify.</p>
+      <div class="footer-links">
+        <button class="link-btn" id="footerUploadBtn" type="button">Upload PDF</button>
+        <span aria-hidden="true">·</span>
+        <button class="link-btn" id="footerPublishBtn" type="button">GitHub / Netlify Publish</button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Series Detail & Chapters Modal -->
+  <div class="modal-backdrop hidden" id="seriesModal" role="dialog" aria-modal="true" aria-labelledby="seriesModalTitle">
+    <div class="modal-panel modal-lg">
+      <button class="modal-close" data-close-modal="seriesModal" type="button" aria-label="Close">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+          <path d="M18 6L6 18M6 6l12 12"/>
+        </svg>
+      </button>
+      <div id="seriesModalContent"></div>
+    </div>
+  </div>
+
+  <!-- Creator Studio Modal (Upload Cartoon / Add Chapter / Publish to GitHub) -->
+  <div class="modal-backdrop hidden" id="studioModal" role="dialog" aria-modal="true" aria-labelledby="studioModalTitle">
+    <div class="modal-panel modal-lg">
+      <div class="modal-header">
+        <div>
+          <h2 id="studioModalTitle">Creator Studio</h2>
+          <p class="modal-subtitle">Upload PDF cartoons, add new chapters, or publish drafts straight to GitHub &amp; Netlify.</p>
+        </div>
+        <button class="modal-close" data-close-modal="studioModal" type="button" aria-label="Close">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+            <path d="M18 6L6 18M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="studio-tabs" role="tablist">
+        <button class="studio-tab active" data-studio-tab="new-cartoon" role="tab" aria-selected="true" type="button">
+          New Cartoon (PDF)
+        </button>
+        <button class="studio-tab" data-studio-tab="add-chapter" role="tab" aria-selected="false" type="button">
+          Add Chapter
+        </button>
+        <button class="studio-tab" data-studio-tab="publish" role="tab" aria-selected="false" type="button">
+          Publish to Web
+          <span class="tab-pill hidden" id="publishTabCount">0</span>
+        </button>
+      </div>
+
+      <!-- TAB 1: New Cartoon -->
+      <form class="studio-pane active" id="newCartoonForm" data-pane="new-cartoon">
+        <div class="upload-layout">
+          <div class="upload-drop-col">
+            <label class="dropzone" id="newCartoonDropzone" for="newCartoonFile">
+              <input type="file" id="newCartoonFile" accept=".pdf,application/pdf,image/png,image/jpeg,image/webp" multiple hidden />
+              <div class="dropzone-empty" id="newCartoonDropEmpty">
+                <div class="dropzone-icon">
+                  <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                    <polyline points="14 2 14 8 20 8"/>
+                    <line x1="12" y1="18" x2="12" y2="12"/>
+                    <polyline points="9 15 12 12 15 15"/>
+                  </svg>
+                </div>
+                <strong>Drop your cartoon PDF here</strong>
+                <span>or click to browse (supports PDF or multiple PNG/JPG pages)</span>
+              </div>
+              <div class="dropzone-preview hidden" id="newCartoonPreview">
+                <img id="newCartoonCoverImg" alt="Cartoon cover preview" />
+                <div class="preview-meta">
+                  <span id="newCartoonFileInfo">0 pages</span>
+                  <button type="button" class="btn-chip" id="newCartoonChangeFile">Change file</button>
+                </div>
+              </div>
+            </label>
+
+            <div class="cover-picker hidden" id="newCartoonCoverPicker">
+              <label for="newCartoonCoverPage">Cover page:</label>
+              <input type="number" id="newCartoonCoverPage" min="1" value="1" />
+              <span class="field-hint">Pick which page appears on the library card</span>
+            </div>
+          </div>
+
+          <div class="upload-fields-col">
+            <div class="field">
+              <label for="cartoonTitle">Cartoon Title *</label>
+              <input type="text" id="cartoonTitle" required placeholder="e.g., How an Apprentice Outsmarts Cloud Traps" />
+            </div>
+
+            <div class="field-row">
+              <div class="field">
+                <label for="cartoonAuthor">Creator / Author</label>
+                <input type="text" id="cartoonAuthor" placeholder="e.g., Andreas" value="Andreas" />
+              </div>
+              <div class="field">
+                <label for="cartoonCategory">Category</label>
+                <select id="cartoonCategory">
+                  <option value="Fantasy &amp; Tech">Fantasy &amp; Tech</option>
+                  <option value="Adventure">Adventure</option>
+                  <option value="Comedy">Comedy</option>
+                  <option value="Sci-Fi">Sci-Fi</option>
+                  <option value="Educational">Educational</option>
+                  <option value="Slice of Life">Slice of Life</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="cartoonChapter1Title">Chapter 1 Title</label>
+              <input type="text" id="cartoonChapter1Title" placeholder="Chapter 1" value="Chapter 1" />
+            </div>
+
+            <div class="field">
+              <label for="cartoonTags">Tags (comma separated)</label>
+              <input type="text" id="cartoonTags" placeholder="Fantasy, Cloud, Adventure" />
+            </div>
+
+            <div class="field">
+              <label for="cartoonDescription">Synopsis</label>
+              <textarea id="cartoonDescription" rows="3" placeholder="A short hook about what happens in this cartoon..."></textarea>
+            </div>
+          </div>
+        </div>
+
+        <div class="studio-footer">
+          <div class="studio-status" id="newCartoonStatus">Saves instantly in your browser (IndexedDB). Publish to GitHub anytime to share publicly.</div>
+          <div class="studio-footer-actions">
+            <button type="button" class="btn btn-secondary" data-close-modal="studioModal">Cancel</button>
+            <button type="submit" class="btn btn-primary" id="newCartoonSubmitBtn">Save Cartoon &amp; Read</button>
+          </div>
+        </div>
+      </form>
+
+      <!-- TAB 2: Add Chapter -->
+      <form class="studio-pane hidden" id="addChapterForm" data-pane="add-chapter">
+        <div class="upload-layout">
+          <div class="upload-drop-col">
+            <label class="dropzone" id="chapterDropzone" for="chapterFile">
+              <input type="file" id="chapterFile" accept=".pdf,application/pdf,image/png,image/jpeg,image/webp" multiple hidden />
+              <div class="dropzone-empty" id="chapterDropEmpty">
+                <div class="dropzone-icon">
+                  <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                    <polyline points="14 2 14 8 20 8"/>
+                    <line x1="12" y1="18" x2="12" y2="12"/>
+                    <polyline points="9 15 12 12 15 15"/>
+                  </svg>
+                </div>
+                <strong>Drop the new chapter PDF here</strong>
+                <span>or click to select PDF or image pages</span>
+              </div>
+              <div class="dropzone-preview hidden" id="chapterPreview">
+                <img id="chapterThumbImg" alt="Chapter first page preview" />
+                <div class="preview-meta">
+                  <span id="chapterFileInfo">0 pages</span>
+                  <button type="button" class="btn-chip" id="chapterChangeFile">Change file</button>
+                </div>
+              </div>
+            </label>
+          </div>
+
+          <div class="upload-fields-col">
+            <div class="field">
+              <label for="chapterCartoonSelect">Target Cartoon Series *</label>
+              <select id="chapterCartoonSelect" required></select>
+            </div>
+
+            <div class="field-row">
+              <div class="field field-sm">
+                <label for="chapterNumber">Chapter #</label>
+                <input type="number" id="chapterNumber" min="1" value="2" required />
+              </div>
+              <div class="field">
+                <label for="chapterTitle">Chapter Title *</label>
+                <input type="text" id="chapterTitle" required placeholder="e.g., The Vault of Managed Identities" />
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="chapterDescription">Chapter Note (optional)</label>
+              <textarea id="chapterDescription" rows="3" placeholder="What happens in this chapter?"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <div class="studio-footer">
+          <div class="studio-status" id="addChapterStatus">Adds the new chapter right onto your selected series.</div>
+          <div class="studio-footer-actions">
+            <button type="button" class="btn btn-secondary" data-close-modal="studioModal">Cancel</button>
+            <button type="submit" class="btn btn-primary" id="addChapterSubmitBtn">Add Chapter &amp; Read</button>
+          </div>
+        </div>
+      </form>
+
+      <!-- TAB 3: Publish to Web (GitHub + Netlify) -->
+      <div class="studio-pane hidden" id="publishPane" data-pane="publish">
+        <div class="publish-intro">
+          <h3>Publish Local Uploads to Everyone on Netlify</h3>
+          <p>
+            Uploaded PDFs are saved locally in your browser right away so you can preview them instantly.
+            To make them live for <strong>all visitors</strong> on your Netlify site, publish them directly to your GitHub repo below — Netlify automatically rebuilds in seconds!
+          </p>
+        </div>
+
+        <div class="drafts-box">
+          <div class="drafts-box-header">
+            <strong>Pending Local Drafts</strong>
+            <span id="draftsSummaryText">No local drafts yet</span>
+          </div>
+          <div id="draftsList" class="drafts-list"></div>
+        </div>
+
+        <div class="github-config-box">
+          <h4>One-Click GitHub Publish</h4>
+          <p class="field-hint">
+            Automatically optimizes PDF pages into crisp web JPEGs and creates a single clean commit in your GitHub repository.
+            Your token stays strictly in your own browser's local storage.
+          </p>
+          <div class="field-row">
+            <div class="field">
+              <label for="ghOwner">GitHub Username / Org</label>
+              <input type="text" id="ghOwner" value="andreashtml" placeholder="andreashtml" />
+            </div>
+            <div class="field">
+              <label for="ghRepo">Repository Name</label>
+              <input type="text" id="ghRepo" value="inkpanel-cartoons" placeholder="inkpanel-cartoons" />
+            </div>
+            <div class="field field-sm">
+              <label for="ghBranch">Branch</label>
+              <input type="text" id="ghBranch" value="main" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="ghToken">GitHub Personal Access Token (Contents: Read &amp; Write)</label>
+            <input type="password" id="ghToken" placeholder="github_pat_... or ghp_..." autocomplete="off" />
+          </div>
+
+          <div class="publish-progress hidden" id="publishProgressWrap">
+            <div class="progress-bar-track">
+              <div class="progress-bar-fill" id="publishProgressFill"></div>
+            </div>
+            <p class="progress-label" id="publishProgressLabel">Preparing pages...</p>
+          </div>
+
+          <div class="publish-actions">
+            <button type="button" class="btn btn-primary" id="publishToGithubBtn">
+              Publish Drafts to GitHub
+            </button>
+            <button type="button" class="btn btn-secondary" id="exportCatalogBtn">
+              Export catalog.json Only
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Fullscreen Immersive Comic Reader -->
+  <div class="reader-overlay hidden" id="readerOverlay" role="dialog" aria-modal="true" aria-label="Cartoon reader">
+    <header class="reader-topbar">
+      <div class="reader-left">
+        <button class="reader-btn" id="readerCloseBtn" type="button" title="Back to library (Esc)">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+            <polyline points="15 18 9 12 15 6"/>
+          </svg>
+          <span class="hide-sm">Library</span>
+        </button>
+        <div class="reader-title-block">
+          <strong id="readerSeriesTitle">Series Title</strong>
+          <select id="readerChapterSelect" class="reader-chapter-select" aria-label="Select chapter"></select>
+        </div>
+      </div>
+
+      <div class="reader-controls">
+        <div class="segmented" role="group" aria-label="Reading mode">
+          <button type="button" class="seg-btn active" id="modeSpreadBtn" title="Single page flip mode">Page</button>
+          <button type="button" class="seg-btn" id="modeScrollBtn" title="Continuous vertical scroll">Scroll</button>
+        </div>
+
+        <div class="zoom-controls" id="zoomControls">
+          <button type="button" class="reader-icon-btn" id="zoomOutBtn" title="Zoom out (-)">−</button>
+          <button type="button" class="reader-zoom-label" id="zoomResetBtn" title="Reset zoom (0)">Fit</button>
+          <button type="button" class="reader-icon-btn" id="zoomInBtn" title="Zoom in (+)">+</button>
+        </div>
+
+        <button type="button" class="reader-icon-btn" id="readerThemeBtn" title="Toggle dark/paper backdrop">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="5"/>
+            <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
+          </svg>
+        </button>
+
+        <button type="button" class="reader-icon-btn" id="readerThumbsBtn" title="Toggle page thumbnails">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/>
+            <rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/>
+          </svg>
+        </button>
+
+        <a class="reader-icon-btn hidden" id="readerDownloadBtn" download title="Download original PDF">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/>
+            <line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+        </a>
+
+        <button type="button" class="reader-icon-btn" id="readerFullscreenBtn" title="Fullscreen (F)">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/>
+            <line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Spread Mode Stage -->
+    <div class="reader-stage" id="readerSpreadStage">
+      <button type="button" class="stage-nav stage-prev" id="prevPageBtn" aria-label="Previous page">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <polyline points="15 18 9 12 15 6"/>
+        </svg>
+      </button>
+
+      <div class="stage-viewport" id="stageViewport">
+        <div class="reader-loader hidden" id="readerLoader">
+          <div class="spinner"></div>
+          <span>Rendering page...</span>
+        </div>
+        <div class="page-frame" id="pageFrame"></div>
+      </div>
+
+      <button type="button" class="stage-nav stage-next" id="nextPageBtn" aria-label="Next page">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <polyline points="9 18 15 12 9 6"/>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Scroll Mode Stage -->
+    <div class="reader-scroll-stage hidden" id="readerScrollStage">
+      <div class="scroll-pages" id="scrollPages"></div>
+    </div>
+
+    <!-- End of Chapter Banner (shown at last page or end of scroll) -->
+    <div class="chapter-end-bar hidden" id="chapterEndBar">
+      <div class="chapter-end-inner">
+        <div>
+          <strong id="chapterEndTitle">You finished this chapter!</strong>
+          <span id="chapterEndSubtitle">Ready for the next adventure?</span>
+        </div>
+        <div class="chapter-end-actions">
+          <button type="button" class="btn btn-primary hidden" id="nextChapterBtn">Next Chapter →</button>
+          <button type="button" class="btn btn-secondary" id="readerAddChapterBtn">+ Upload Next Chapter</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Thumbnail Strip -->
+    <div class="reader-thumbs hidden" id="readerThumbsStrip" aria-label="Page thumbnails"></div>
+
+    <!-- Bottom Page Scrubber -->
+    <footer class="reader-bottombar">
+      <span class="page-counter" id="pageCounter">Page 1 / 1</span>
+      <input type="range" id="pageScrubber" min="1" max="1" value="1" aria-label="Jump to page" />
+      <span class="reader-shortcuts hide-sm">← → Navigate · +/− Zoom · F Fullscreen</span>
+    </footer>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+  <script src="js/db.js"></script>
+  <script src="js/pdf-engine.js"></script>
+  <script src="js/github-publish.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

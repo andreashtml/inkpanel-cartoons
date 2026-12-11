@@ -1,0 +1,38 @@
+{
+  "siteTitle": "InkPanel",
+  "siteTagline": "Illustrated Cartoons & Graphic Chapters",
+  "updatedAt": "2026-12-11T17:10:00Z",
+  "cartoons": [
+    {
+      "id": "how-an-apprentice-outsmarts-cloud-traps",
+      "title": "How an Apprentice Outsmarts Cloud Traps",
+      "author": "Andreas",
+      "category": "Fantasy & Tech",
+      "tags": ["Fantasy", "Azure", "AZ-104", "Adventure"],
+      "description": "Follow Pip the Apprentice Cloud Admin and Archmage Azuriel as they battle Misconfigul across the Council of Entra, ARM Prisms, Frozen Crystals, and Mount Exam-Doom to pass the 700-Point Gate.",
+      "cover": "comics/how-an-apprentice-outsmarts-cloud-traps/cover.jpg",
+      "aspectRatio": "16/9",
+      "createdAt": "2026-12-11T17:00:00Z",
+      "chapters": [
+        {
+          "id": "ch-1",
+          "number": 1,
+          "title": "The Council of Entra & The 700-Point Gate",
+          "description": "Six illustrated widescreen scenes covering Entra governance, Control vs Data Plane traps, storage, networking, monitoring, and the final showdown at Mount Exam-Doom.",
+          "type": "images",
+          "pages": [
+            "comics/how-an-apprentice-outsmarts-cloud-traps/ch-1/page-01.jpg",
+            "comics/how-an-apprentice-outsmarts-cloud-traps/ch-1/page-02.jpg",
+            "comics/how-an-apprentice-outsmarts-cloud-traps/ch-1/page-03.jpg",
+            "comics/how-an-apprentice-outsmarts-cloud-traps/ch-1/page-04.jpg",
+            "comics/how-an-apprentice-outsmarts-cloud-traps/ch-1/page-05.jpg",
+            "comics/how-an-apprentice-outsmarts-cloud-traps/ch-1/page-06.jpg"
+          ],
+          "pdfUrl": "How_an_Apprentice_Outsmarts_Cloud_Traps.pdf",
+          "pageCount": 6,
+          "createdAt": "2026-12-11T17:00:00Z"
+        }
+      ]
+    }
+  ]
+}
